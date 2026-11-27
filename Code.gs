@@ -4,7 +4,7 @@
    왜 독립형인가
    팀 시트 소유자가 따로 있고 운영자는 '편집자'라, 시트에 묶인(bound) 스크립트 대신
    운영자 계정의 '독립' 스크립트가 시트를 ID로 열어 기록합니다(openById).
-   → 배포 1번, URL 1개로 7개 팀 모두 처리. 소유권 문제 없음.
+   → 배포 1번, URL 1개로 전 팀 처리. 소유권 문제 없음.
 
    하는 일
    - 앱이 보낸 한 건을 대상 시트 '수입지출내역서' 맨 아래에 추가
@@ -43,7 +43,8 @@ const SHEETS = {
   "말레이시아1": "1RNN6EXY4f6odesLD_81TDBABWhO4-F8jyZpRGerVwFs",
   "스리랑카":    "1taiBNG4-x93FQgTricG1uoT7-qcG0Ej3AowxD4o9uy4",
   "캄보디아1":   "1LHlxZ3Pn9_S4nxchht0eIPDB-pNqVJeRd5XWS_-gOp4",
-  "미얀마1":     "1-op1rAJR1N0068MS9aOO95WwkUIT3yKlrUf0MjQrIc4"
+  "미얀마1":     "1g6JjXH5zEwT_4cifJPM4tMfx-rCYPeiBJ3Fy3zkd9TU",   // 공유드라이브 원본(구 사본 1-op1rA… 는 미사용)
+  "인도네시아2": "여기에 시트ID"
 };
 
 // L열에 entry id 기록 → 수정·삭제·재시도 모두 id 로 행을 찾는다
@@ -52,7 +53,11 @@ const ID_COL = 12;
 const RECEIPTNO_COL = 13; // [Phase 2] M열=영수증번호(숨김). 서버 발급 max(M)+1 기준 + pull 이 읽어 표시.
 
 // [§14] 환전내역 시트 — 통화별 가중평균 환율 자동 산출 (메인 I3/I6/I9 는 시트수식이 알아서 끌어감)
-const FX_SHEET_NAME = "환전내역";  // 환전 기록 탭 (몽골만 신설·검증됨, 나머지 팀은 세팅 전까지 "탭 없음")
+const FX_SHEET_NAME = "환전내역";  // 환전 기록 탭 기본 이름 (탭 없으면 "탭을 찾을 수 없음")
+// 팀별 예외 — 환전 탭 이름이 기본과 다른 팀만 적는다 (미얀마1: 구 "환전내역" 탭이 보호로 잠겨 새 탭 사용)
+const FX_SHEETS = {
+  "미얀마1": "환전내역_실제"
+};
 const FX_FIRST_ROW  = 2;          // 데이터 시작 행 (보조표 J1:M4 는 다른 열이라 안 겹침)
 const FX_ID_COL     = 8;          // H열 id (메인 L열과 동형, 수정·삭제·백필 식별)
 const FX_PHOTO_COL  = 7;          // G열 사진 링크 (메인 K열과 동형)
@@ -516,9 +521,10 @@ function savePhotos_(sh, row, entry, receiptNo){
 function fxSheetOf_(team){
   const sheetId = SHEETS[team];
   if(!sheetId || sheetId.indexOf("여기에") === 0) throw new Error("팀 시트 ID 미설정: " + team);
+  const name = FX_SHEETS[team] || FX_SHEET_NAME;   // 팀별 환전 탭 이름
   const ss = SpreadsheetApp.openById(sheetId);
-  const sh = ss.getSheetByName(FX_SHEET_NAME);
-  if(!sh) throw new Error("탭을 찾을 수 없음: " + FX_SHEET_NAME + " (해당 팀 환전 시트 미세팅)");
+  const sh = ss.getSheetByName(name);
+  if(!sh) throw new Error("탭을 찾을 수 없음: " + name + " (해당 팀 환전 시트 미세팅)");
   return { ss:ss, sh:sh };
 }
 
